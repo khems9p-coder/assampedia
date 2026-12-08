@@ -245,7 +245,7 @@ void main() {
     expect(auth.saved?.exams, {ExamTarget.apsc, ExamTarget.police});
     // Now the content opens.
     expect(find.text('Set up your profile'), findsNothing);
-    expect(find.text('Assam GK'), findsOneWidget);
+    expect(find.text('Start with Assam GK'), findsOneWidget);
 
     // Opening the profile again shows the saved bio, not the blank form.
     tester.state<NavigatorState>(find.byType(Navigator).first).push(MaterialPageRoute<void>(builder: (_) => const ProfileScreen()));
@@ -278,7 +278,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(services.language.lang, AppLang.english);
-    expect(find.text('Assam GK'), findsOneWidget);
+    expect(find.text('Start with Assam GK'), findsOneWidget);
     final prefs = await SharedPreferences.getInstance();
     expect(prefs.getString('app_lang'), 'en');
   });
@@ -287,7 +287,7 @@ void main() {
     final services = await _services(lang: 'as');
     await tester.pumpWidget(AssampediaApp(services: services));
     await tester.pumpAndSettle();
-    expect(find.text('অসমৰ জ্ঞান'), findsOneWidget);
+    expect(find.text('অসমৰ জ্ঞানেৰে আৰম্ভ কৰক'), findsOneWidget);
     // The groups are on the Learn tab (Home no longer repeats them).
     expect(find.text('অসমৰ ইতিহাস'), findsNothing);
     await tester.tap(find.text('শিকক').last);
@@ -495,7 +495,9 @@ void main() {
       final services = await _services(lang: 'en');
       await tester.pumpWidget(AssampediaApp(services: services));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Exams').last);
+      await tester.tap(find.text('Learn').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Exams'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Sample exam group'));
       await tester.pumpAndSettle();
@@ -680,14 +682,14 @@ void main() {
     });
   });
 
-  testWidgets('Courses tab: open a course, the 4th lesson is locked, opening a lesson ticks it', (tester) async {
+  testWidgets('Learn tab Premium: open a course, the 4th lesson is locked, opening a lesson ticks it', (tester) async {
     tester.view.physicalSize = const Size(1200, 2600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final services = await _services(lang: 'en');
     await tester.pumpWidget(AssampediaApp(services: services));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(InkWell), matching: find.text('Study')).last);
+    await tester.tap(find.text('Learn').last);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Premium').first);
     await tester.pumpAndSettle();
@@ -718,14 +720,16 @@ void main() {
     expect(services.courseProgress.isDone('l4'), isFalse);
   });
 
-  testWidgets('Study tab: free PDFs under Free; premium sections preview 3 items, then lock', (tester) async {
+  testWidgets('Learn tab: free PDFs under Free; premium sections preview 3 items, then lock', (tester) async {
     tester.view.physicalSize = const Size(1200, 2600);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
     final services = await _services(lang: 'en');
     await tester.pumpWidget(AssampediaApp(services: services));
     await tester.pumpAndSettle();
-    await tester.tap(find.descendant(of: find.byType(InkWell), matching: find.text('Study')).last);
+    await tester.tap(find.text('Learn').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Free'));
     await tester.pumpAndSettle();
     expect(find.text('Free PDF Study Material'), findsOneWidget);
     expect(find.text('Sample premium notes'), findsNothing);

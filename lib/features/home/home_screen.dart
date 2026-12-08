@@ -5,12 +5,13 @@ import '../../core/theme/section_theme.dart';
 import '../../core/app_scope.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../core/widgets/line_art.dart';
+import '../../data/jobs_models.dart';
 import '../dictionary/dictionary_screen.dart';
+import '../jobs/vacancy_detail_screen.dart';
+import '../jobs/vacancy_widgets.dart';
 import 'home_drawer.dart';
 import '../notifications/notifications_screen.dart';
 import '../practice/daily_question_card.dart';
-import '../mock/mock_tests_screen.dart';
-import '../practice/practice_screen.dart';
 import '../premium/paywall_screen.dart';
 import '../reader/reader_screen.dart';
 import '../saved/saved_screen.dart';
@@ -38,12 +39,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void>? _jobsChecked;
 
+  /// The soonest-closing open vacancies, for the "Latest jobs" list.
+  List<Vacancy> _jobs = const [];
+
   /// Loads the vacancies so the bell can show how many are new.
   Future<void> _checkJobs() async {
     final services = context.services;
     try {
       final all = await services.content?.vacancies();
-      if (all != null) services.notifications.updateJobs(all);
+      if (all == null) return;
+      services.notifications.updateJobs(all);
+      final open = [
+        for (final v in all)
+          if (v.status().canApply) v,
+      ]..sort((a, b) => a.closingDate.compareTo(b.closingDate));
+      if (mounted) setState(() => _jobs = open.take(3).toList());
     } catch (_) {
       // No internet: the bell just shows no count.
     }
@@ -62,23 +72,10 @@ class _HomeScreenState extends State<HomeScreen> {
     final lang = context.lang;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final width = MediaQuery.sizeOf(context).width;
     final name = (context.services.auth.profile?.fullName ?? '').trim();
 
-    final shortcuts = [
-      _Tile(s.gridGk, Icons.menu_book_outlined, () => widget.openTab(Tabs.learn)),
-      _Tile(s.studyTitle, Icons.local_library_outlined, () => widget.openTab(Tabs.courses)),
-      _Tile(s.navExams, Icons.school_outlined, () => widget.openTab(Tabs.exams)),
-      _Tile(s.navJobs, Icons.badge_outlined, () => widget.openTab(Tabs.jobs)),
-      _Tile(s.gridNews, Icons.newspaper_outlined, () => widget.openTab(Tabs.jobs)),
-      _Tile(s.gridCareers, Icons.explore_outlined, () => widget.openTab(Tabs.exams)),
-      _Tile(s.dictionary, Icons.translate, () => _push(const DictionaryScreen())),
-      _Tile(s.saved, Icons.bookmarks_outlined, () => _push(const SavedScreen())),
-    ];
-
-    void openLast() => Navigator.of(context)
-        .push(SectionRoute(context, builder: (_) => ReaderScreen(contentId: _last![0])))
-        .then((_) => _loadLast());
+    void openLast() =>
+        Navigator.of(context).push(SectionRoute(context, builder: (_) => ReaderScreen(contentId: _last![0]))).then((_) => _loadLast());
 
     Widget roundButton(String tooltip, Widget icon, VoidCallback onTap) => Padding(
       padding: const EdgeInsets.only(left: 8),
@@ -86,7 +83,10 @@ class _HomeScreenState extends State<HomeScreen> {
         message: tooltip,
         child: Material(
           color: scheme.surfaceContainerLowest,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: BorderSide(color: scheme.outlineVariant)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: BorderSide(color: scheme.outlineVariant),
+          ),
           child: InkWell(
             borderRadius: BorderRadius.circular(12),
             onTap: onTap,
@@ -156,62 +156,61 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  Text(name.isEmpty ? s.helloNoName : s.hello(name), style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700)),
+                  Text(
+                    name.isEmpty ? s.helloNoName : s.hello(name),
+                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                  ),
                   const SizedBox(height: 2),
                   Text(s.helloSub, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 16),
-                  // The three things most people do every day.
-                  _QuickBar(
-                    items: [
-                      _Tile(s.quickRead, Icons.auto_stories_outlined, _last != null ? openLast : () => widget.openTab(Tabs.learn)),
-                      _Tile(s.quickPractice, Icons.quiz_outlined, () => _push(const PracticeScreen())),
-                      _Tile(s.quickMock, Icons.timer_outlined, () => _push(const MockTestsScreen())),
+                  // One clear next step: carry on reading, or start.
+                  _NextStepCard(
+                    label: _last == null ? null : s.continueLearning,
+                    title: _last == null ? s.startHereTitle : (lang.code == 'as' ? _last![1] : _last![2]),
+                    subtitle: _last == null ? s.startHereSub : null,
+                    button: _last == null ? s.slideLearnCta : s.resumeReading,
+                    onTap: _last == null ? () => widget.openTab(Tabs.learn) : openLast,
+                  ),
+                  const SizedBox(height: 16),
+                  // A small daily habit: one question a day.
+                  const DailyQuestionCard(),
+                  ListenableBuilder(
+                    listenable: context.services.premium,
+                    builder: (context, _) => context.services.premium.isPremium
+                        ? const SizedBox.shrink()
+                        : Padding(
+                            padding: const EdgeInsets.only(bottom: 16),
+                            child: _PremiumCard(onTap: () => _push(const PaywallScreen())),
+                          ),
+                  ),
+                  if (_jobs.isNotEmpty) ...[
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(s.latestJobs, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                        ),
+                        TextButton(onPressed: () => widget.openTab(Tabs.jobs), child: Text(s.seeAll)),
+                      ],
+                    ),
+                    for (final v in _jobs)
+                      VacancyCard(
+                        vacancy: v,
+                        onTap: () => _push(VacancyDetailScreen(vacancy: v)),
+                      ),
+                    const SizedBox(height: 12),
+                  ],
+                  // Handy tools that have no tab of their own.
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _ToolButton(icon: Icons.translate, label: s.dictionary, onTap: () => _push(const DictionaryScreen())),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: _ToolButton(icon: Icons.bookmarks_outlined, label: s.saved, onTap: () => _push(const SavedScreen())),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  // Everything else, in one tidy grid.
-                  Card(
-                    margin: EdgeInsets.zero,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-                      child: GridView.count(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        crossAxisCount: 4,
-                        childAspectRatio: width > 600 ? 1.6 : 1.05,
-                        children: [for (final t in shortcuts) _GridButton(tile: t)],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _PremiumCard(onTap: () => _push(const PaywallScreen())),
-                  if (_last != null) ...[
-                    const SizedBox(height: 18),
-                    Text(s.continueLearning, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
-                    const SizedBox(height: 8),
-                    Card(
-                      margin: EdgeInsets.zero,
-                      child: ListTile(
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                        leading: Container(
-                          width: 42,
-                          height: 42,
-                          decoration: BoxDecoration(color: scheme.primaryContainer, borderRadius: BorderRadius.circular(12)),
-                          child: Icon(Icons.history_edu_outlined, color: scheme.onPrimaryContainer),
-                        ),
-                        title: Text(
-                          lang.code == 'as' ? _last![1] : _last![2],
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                        trailing: const Icon(Icons.chevron_right),
-                        onTap: openLast,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 18),
-                  const DailyQuestionCard(),
                 ],
               ),
             ),
@@ -222,85 +221,112 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
-class _Tile {
-  const _Tile(this.title, this.icon, this.onTap);
+/// The big black card at the top of Home: the one thing to do next.
+class _NextStepCard extends StatelessWidget {
+  const _NextStepCard({this.label, required this.title, this.subtitle, required this.button, required this.onTap});
+  final String? label;
   final String title;
-  final IconData icon;
+  final String? subtitle;
+  final String button;
   final VoidCallback onTap;
-}
-
-/// The black bar with the three daily actions.
-class _QuickBar extends StatelessWidget {
-  const _QuickBar({required this.items});
-  final List<_Tile> items;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final muted = scheme.onPrimary.withValues(alpha: 0.7);
     return Material(
       color: scheme.primary,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(20),
       clipBehavior: Clip.antiAlias,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 4),
-        child: Row(
-          children: [
-            for (final t in items)
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 18, 16, 18),
+          child: Row(
+            children: [
               Expanded(
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(14),
-                  onTap: t.onTap,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Column(
-                      children: [
-                        Icon(t.icon, color: scheme.onPrimary, size: 26),
-                        const SizedBox(height: 6),
-                        Text(
-                          t.title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.w600, fontSize: 13),
-                        ),
-                      ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (label != null) Text(label!, style: theme.textTheme.labelLarge?.copyWith(color: muted)),
+                    if (label != null) const SizedBox(height: 4),
+                    Text(
+                      title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleLarge?.copyWith(color: scheme.onPrimary, fontWeight: FontWeight.w700),
                     ),
-                  ),
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 4),
+                      Text(subtitle!, style: theme.textTheme.bodyMedium?.copyWith(color: muted)),
+                    ],
+                    const SizedBox(height: 14),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 9),
+                      decoration: BoxDecoration(color: scheme.onPrimary, borderRadius: BorderRadius.circular(999)),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            button,
+                            style: TextStyle(color: scheme.primary, fontWeight: FontWeight.w700, fontSize: 14),
+                          ),
+                          const SizedBox(width: 6),
+                          Icon(Icons.arrow_forward, size: 18, color: scheme.primary),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
-          ],
+              const SizedBox(width: 8),
+              Icon(Icons.auto_stories_outlined, size: 64, color: scheme.onPrimary.withValues(alpha: 0.25)),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// One icon with its name underneath, in the Home grid.
-class _GridButton extends StatelessWidget {
-  const _GridButton({required this.tile});
-  final _Tile tile;
+/// A small white button with an icon, for Dictionary and Saved.
+class _ToolButton extends StatelessWidget {
+  const _ToolButton({required this.icon, required this.label, required this.onTap});
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      borderRadius: BorderRadius.circular(14),
-      onTap: tile.onTap,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Icon(tile.icon, size: 26, color: scheme.onSurface),
-          const SizedBox(height: 6),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Text(
-              tile.title,
-              maxLines: 2,
-              textAlign: TextAlign.center,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 12.5, height: 1.2),
-            ),
+    return Material(
+      color: scheme.surfaceContainerLowest,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: scheme.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          child: Row(
+            children: [
+              Icon(icon, size: 22),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              Icon(Icons.chevron_right, color: scheme.onSurfaceVariant),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -337,7 +363,10 @@ class _PremiumCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                       decoration: BoxDecoration(color: scheme.primary, borderRadius: BorderRadius.circular(999)),
-                      child: Text(s.slidePremiumCta, style: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.w600, fontSize: 13)),
+                      child: Text(
+                        s.slidePremiumCta,
+                        style: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.w600, fontSize: 13),
+                      ),
                     ),
                   ],
                 ),

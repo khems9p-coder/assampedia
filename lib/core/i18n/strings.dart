@@ -18,6 +18,7 @@ class S {
   String get navLearn => _t('শিকক', 'Learn');
   String get navExams => _t('পৰীক্ষা', 'Exams');
   String get navJobs => _t('চাকৰি', 'Jobs');
+  String get navPractice => _t('অনুশীলন', 'Practice');
   String get navMe => _t('মোৰ', 'Me');
   String get navCourses => _t('অধ্যয়ন', 'Study');
   String get studyTitle => _t('অধ্যয়ন', 'Study');
@@ -172,6 +173,10 @@ class S {
   String get gridGk => _t('অসমৰ জ্ঞান', 'Assam GK');
   String get gridNews => _t('খবৰ', 'News');
   String get gridCareers => _t('কেৰিয়াৰ', 'Careers');
+  String get resumeReading => _t('আকৌ পঢ়ক', 'Resume');
+  String get startHereTitle => _t('অসমৰ জ্ঞানেৰে আৰম্ভ কৰক', 'Start with Assam GK');
+  String get startHereSub => _t('ইতিহাস, ভূগোল আৰু সংস্কৃতি, সৰু সৰু অধ্যায়ত', 'History, geography and culture in short chapters');
+  String get latestJobs => _t('শেহতীয়া চাকৰি', 'Latest jobs');
   String get openMenu => _t('মেনু খোলক', 'Open menu');
   String get switchLanguage => _t('ভাষা সলনি কৰক', 'Switch language');
   String get tileExams => _t('পৰীক্ষাৰ পাঠ্যক্ৰম', 'Exam syllabus');

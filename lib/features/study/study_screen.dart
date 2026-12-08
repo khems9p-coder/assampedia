@@ -9,29 +9,33 @@ import '../../data/course_models.dart';
 import '../../data/study_models.dart';
 import '../courses/courses_screen.dart';
 import '../home/home_drawer.dart' show playStoreUrl;
-import '../practice/practice_screen.dart';
 import '../practice/quiz_screen.dart';
 import '../premium/paywall_screen.dart';
 import '../reader/reader_screen.dart';
 import 'study_file_screens.dart';
 
-/// The Study tab: Free material (the hook) and Premium courses and material.
-class StudyScreen extends StatefulWidget {
-  const StudyScreen({super.key});
+/// The Free or Premium part of the Learn tab: free material (the hook),
+/// or Premium courses and material.
+class StudyMaterialTab extends StatefulWidget {
+  const StudyMaterialTab({super.key, required this.premium});
+  final bool premium;
 
   @override
-  State<StudyScreen> createState() => _StudyScreenState();
+  State<StudyMaterialTab> createState() => _StudyMaterialTabState();
 }
 
-class _StudyScreenState extends State<StudyScreen> {
+class _StudyMaterialTabState extends State<StudyMaterialTab> with AutomaticKeepAliveClientMixin {
   Future<List<StudySection>>? _sections;
   Future<List<Course>>? _courses;
+
+  @override
+  bool get wantKeepAlive => true;
 
   void _load() {
     final repo = context.services.content;
     // A database without the Study Material update still shows the courses.
     _sections = repo?.studySections().catchError((Object _) => <StudySection>[]);
-    _courses = repo?.courses();
+    if (widget.premium) _courses = repo?.courses();
   }
 
   @override
@@ -47,38 +51,18 @@ class _StudyScreenState extends State<StudyScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final s = context.s;
-    return DefaultTabController(
-      length: 2,
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(s.studyTitle),
-          actions: [
-            IconButton(
-              tooltip: s.practiceZone,
-              icon: const Icon(Icons.quiz_outlined),
-              onPressed: () => Navigator.of(context).push(SectionRoute(context, builder: (_) => const PracticeScreen())),
-            ),
-            const Padding(padding: EdgeInsets.only(right: 8), child: LanguageSwitch()),
-          ],
-          bottom: PillTabBar(labels: [s.tabFree, s.tabPremium]),
-        ),
-        body: _sections == null
-            ? Center(child: Text(s.notConnected))
-            : FutureBuilder<List<StudySection>>(
-                future: _sections,
-                builder: (context, snap) {
-                  if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-                  final all = snap.data!;
-                  return TabBarView(
-                    children: [
-                      _FreeTab(all: all, onRefresh: _refresh),
-                      _PremiumTab(all: all, courses: _courses!, onRefresh: _refresh),
-                    ],
-                  );
-                },
-              ),
-      ),
+    if (_sections == null) return Center(child: Text(s.notConnected));
+    return FutureBuilder<List<StudySection>>(
+      future: _sections,
+      builder: (context, snap) {
+        if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+        final all = snap.data!;
+        return widget.premium
+            ? _PremiumTab(all: all, courses: _courses!, onRefresh: _refresh)
+            : _FreeTab(all: all, onRefresh: _refresh);
+      },
     );
   }
 }
