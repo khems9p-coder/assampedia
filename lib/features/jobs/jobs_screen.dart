@@ -6,6 +6,8 @@ import '../../core/app_scope.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../core/i18n/strings.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/line_art.dart' show PillTabBar;
+import '../exams/exams_screen.dart';
 import '../../data/jobs_models.dart';
 import '../../data/models.dart';
 import '../premium/paywall_screen.dart';
@@ -13,7 +15,7 @@ import '../reader/reader_screen.dart';
 import 'vacancy_detail_screen.dart';
 import 'vacancy_widgets.dart';
 
-/// The Jobs tab: government vacancies and current affairs.
+/// The Jobs tab: government vacancies, career profiles and current affairs.
 class JobsScreen extends StatelessWidget {
   const JobsScreen({super.key});
 
@@ -21,19 +23,20 @@ class JobsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = context.s;
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         appBar: AppBar(
           title: Text(s.jobsTitle),
           actions: const [Padding(padding: EdgeInsets.only(right: 8), child: LanguageSwitch())],
-          bottom: TabBar(
-            tabs: [
-              Tab(icon: const Icon(Icons.work_outline), text: s.vacanciesTab),
-              Tab(icon: const Icon(Icons.newspaper_outlined), text: s.newsTab),
-            ],
-          ),
+          bottom: PillTabBar(labels: [s.vacanciesTab, s.careersTab, s.newsTab]),
         ),
-        body: const TabBarView(children: [VacancyList(), NewsList()]),
+        body: TabBarView(
+          children: [
+            const VacancyList(),
+            ChapterSectionList(section: 'job', intro: s.careersIntro),
+            const NewsList(),
+          ],
+        ),
       ),
     );
   }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/profile_photo.dart';
 import '../../data/student_profile.dart';
 import 'auth_form.dart';
 
@@ -169,7 +170,6 @@ class _ProfileScreenState extends State<ProfileScreen> with AuthFormMixin {
     final p = auth.profile ?? _start;
     final name = (p.fullName ?? '').trim();
     final email = auth.user?.email ?? '';
-    final initials = name.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(2).map((w) => w.characters.first.toUpperCase()).join();
     final district = (p.district ?? '').trim();
 
     Widget detail(IconData icon, String title, Widget value) => Padding(
@@ -219,16 +219,7 @@ class _ProfileScreenState extends State<ProfileScreen> with AuthFormMixin {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Center(
-                          child: CircleAvatar(
-                            radius: 40,
-                            backgroundColor: theme.colorScheme.surfaceContainerHigh,
-                            foregroundColor: theme.colorScheme.onSurface,
-                            child: initials.isEmpty
-                                ? const Icon(Icons.person_outline, size: 40)
-                                : Text(initials, style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
-                          ),
-                        ),
+                        const Center(child: ProfilePhoto(radius: 44, editable: true)),
                         const SizedBox(height: 14),
                         Text(name.isEmpty ? s.notSet : name, textAlign: TextAlign.center, style: theme.textTheme.headlineSmall),
                         if (email.isNotEmpty) ...[

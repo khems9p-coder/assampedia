@@ -5,6 +5,7 @@ import 'core/app_scope.dart';
 import 'core/config/app_config.dart';
 import 'core/i18n/app_lang.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/section_theme.dart';
 import 'core/theme/theme_controller.dart';
 import 'data/admin_repository.dart';
 import 'data/auth_service.dart';
@@ -89,9 +90,10 @@ class AssampediaApp extends StatelessWidget {
           builder: (context, _) => MaterialApp(
             title: 'ASSAMPEDIA',
             debugShowCheckedModeBanner: false,
-            theme: AppTheme.light(),
-            darkTheme: AppTheme.dark(),
+            theme: AppTheme.light(services.theme.accent),
+            darkTheme: AppTheme.dark(services.theme.accent),
             themeMode: services.theme.mode,
+            navigatorObservers: [NavHistory.instance],
             home: _startScreen(),
           ),
         ),

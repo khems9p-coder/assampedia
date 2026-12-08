@@ -5,6 +5,8 @@ import '../../core/theme/section_theme.dart';
 import '../../core/app_scope.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/profile_photo.dart';
+import '../../core/widgets/theme_picker.dart';
 import '../admin/admin_home_screen.dart';
 import '../jobs/vacancy_widgets.dart';
 import '../premium/paywall_screen.dart';
@@ -45,18 +47,7 @@ class AccountScreen extends StatelessWidget {
                   ),
                 ),
                 _Section(s.appearance),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SegmentedButton<ThemeMode>(
-                    segments: [
-                      ButtonSegment(value: ThemeMode.system, label: Text(s.followPhone)),
-                      ButtonSegment(value: ThemeMode.light, label: Text(s.light)),
-                      ButtonSegment(value: ThemeMode.dark, label: Text(s.dark)),
-                    ],
-                    selected: {services.theme.mode},
-                    onSelectionChanged: (v) => services.theme.setMode(v.first),
-                  ),
-                ),
+                const ThemePicker(),
                 _Section(s.notifications),
                 SwitchListTile(
                   secondary: const Icon(Icons.notifications_active_outlined),
@@ -92,7 +83,7 @@ class AccountScreen extends StatelessWidget {
                   )
                 else ...[
                   ListTile(
-                    leading: const Icon(Icons.account_circle_outlined),
+                    leading: const ProfilePhoto(radius: 22),
                     title: Text(s.myProfile),
                     subtitle: Text(
                       [

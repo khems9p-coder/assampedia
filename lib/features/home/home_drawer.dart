@@ -7,11 +7,12 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/profile_photo.dart';
+import '../../core/widgets/theme_picker.dart';
 import '../account/profile_screen.dart';
 import '../dictionary/dictionary_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../mock/mock_tests_screen.dart';
-import '../practice/practice_screen.dart';
 import '../premium/paywall_screen.dart';
 import '../saved/saved_screen.dart';
 
@@ -20,7 +21,7 @@ const playStoreUrl = 'https://play.google.com/store/apps/details?id=com.assamped
 
 /// Tab numbers in the bottom bar.
 abstract final class Tabs {
-  static const home = 0, learn = 1, courses = 2, exams = 3, jobs = 4, me = 5;
+  static const home = 0, learn = 1, practice = 2, jobs = 3, me = 4;
 }
 
 /// The side menu opened from the Home screen's menu button.
@@ -71,7 +72,7 @@ class HomeDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Image.asset('assets/brand/logo.png', width: 56, height: 56),
+                  auth.isSignedIn ? const ProfilePhoto(radius: 28, editable: true) : Image.asset('assets/brand/logo.png', width: 56, height: 56),
                   const SizedBox(height: 12),
                   Text(s.welcome, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
                   Text(
@@ -91,11 +92,13 @@ class HomeDrawer extends StatelessWidget {
             if (auth.isSignedIn) item(Icons.account_circle_outlined, s.myProfile, () => push(const ProfileScreen())),
             item(Icons.notifications_outlined, s.notifications, () => push(const NotificationsScreen())),
             item(Icons.workspace_premium_outlined, s.premium, () => push(const PaywallScreen())),
-            item(Icons.local_library_outlined, s.studyTitle, () => tab(Tabs.courses)),
-            item(Icons.quiz_outlined, s.practiceZone, () => push(const PracticeScreen())),
             item(Icons.timer_outlined, s.mockTests, () => push(const MockTestsScreen())),
             item(Icons.translate, s.dictionary, () => push(const DictionaryScreen())),
             item(Icons.bookmarks_outlined, s.saved, () => push(const SavedScreen())),
+            item(Icons.palette_outlined, s.theme, () {
+              close();
+              ThemePicker.show(context);
+            }),
             item(Icons.settings_outlined, s.settings, () => tab(Tabs.me)),
             const Divider(indent: 24, endIndent: 24),
             item(Icons.share_outlined, s.shareApp, () {

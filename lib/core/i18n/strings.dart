@@ -18,6 +18,7 @@ class S {
   String get navLearn => _t('শিকক', 'Learn');
   String get navExams => _t('পৰীক্ষা', 'Exams');
   String get navJobs => _t('চাকৰি', 'Jobs');
+  String get navPractice => _t('অনুশীলন', 'Practice');
   String get navMe => _t('মোৰ', 'Me');
   String get navCourses => _t('অধ্যয়ন', 'Study');
   String get studyTitle => _t('অধ্যয়ন', 'Study');
@@ -111,6 +112,17 @@ class S {
   String get followPhone => _t('ফোনৰ দৰে', 'Follow phone');
   String get light => _t('পোহৰ', 'Light');
   String get dark => _t('আন্ধাৰ', 'Dark');
+  String get themeColour => _t('ৰং', 'Colour');
+  String get theme => _t('থীম', 'Theme');
+  String get back => _t('পিছলৈ', 'Back');
+  String get forward => _t('আগলৈ', 'Forward');
+  String get changePhoto => _t('ফটো সলনি কৰক', 'Change photo');
+  String get addPhoto => _t('ফটো দিয়ক', 'Add photo');
+  String get takePhoto => _t('কেমেৰাৰে ফটো তোলক', 'Take a photo');
+  String get chooseFromGallery => _t('গেলেৰীৰ পৰা বাছক', 'Choose from gallery');
+  String get removePhoto => _t('ফটো আঁতৰাওক', 'Remove photo');
+  String get photoSaved => _t('ফটো ছেভ হ’ল।', 'Photo saved.');
+  String get photoFailed => _t('ফটো ছেভ কৰিব পৰা নগ’ল। ইণ্টাৰনেট চাওক আৰু আকৌ চেষ্টা কৰক।', 'Could not save the photo. Check your internet and try again.');
   String get account => _t('একাউণ্ট', 'Account');
   String get signIn => _t('ছাইন ইন কৰক', 'Sign in');
   String get signOut => _t('ছাইন আউট', 'Sign out');
@@ -172,6 +184,10 @@ class S {
   String get gridGk => _t('অসমৰ জ্ঞান', 'Assam GK');
   String get gridNews => _t('খবৰ', 'News');
   String get gridCareers => _t('কেৰিয়াৰ', 'Careers');
+  String get resumeReading => _t('আকৌ পঢ়ক', 'Resume');
+  String get startHereTitle => _t('অসমৰ জ্ঞানেৰে আৰম্ভ কৰক', 'Start with Assam GK');
+  String get startHereSub => _t('ইতিহাস, ভূগোল আৰু সংস্কৃতি, সৰু সৰু অধ্যায়ত', 'History, geography and culture in short chapters');
+  String get latestJobs => _t('শেহতীয়া চাকৰি', 'Latest jobs');
   String get openMenu => _t('মেনু খোলক', 'Open menu');
   String get switchLanguage => _t('ভাষা সলনি কৰক', 'Switch language');
   String get tileExams => _t('পৰীক্ষাৰ পাঠ্যক্ৰম', 'Exam syllabus');

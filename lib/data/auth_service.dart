@@ -79,6 +79,15 @@ class AuthService extends ChangeNotifier {
         // Columns missing (0008 not run yet) or offline: don't block the student.
       }
     }
+    String? photo;
+    if (u != null) {
+      try {
+        final row = await client!.from('profiles').select('avatar_url').eq('id', u.id).maybeSingle();
+        photo = row?['avatar_url'] as String?;
+      } catch (_) {
+        // 0014 not run yet, or offline: no photo.
+      }
+    }
     SecurityQuestion? question;
     var securityChecked = false;
     if (u != null) {
@@ -95,7 +104,38 @@ class AuthService extends ChangeNotifier {
     _isAdmin = admin;
     _adminCheckError = error;
     _profile = profile;
+    _photoUrl = photo;
     _checkedFor = u?.id;
+    notifyListeners();
+  }
+
+  /// Web address of the student's profile photo, or null when none is set.
+  String? get photoUrl => _photoUrl;
+  String? _photoUrl;
+
+  /// Uploads a new profile photo (a small JPEG) and remembers it.
+  Future<void> setPhoto(Uint8List jpeg) async {
+    final id = user!.id;
+    final path = '$id/photo.jpg';
+    final bucket = client!.storage.from('avatars');
+    await bucket.uploadBinary(path, jpeg, fileOptions: const FileOptions(contentType: 'image/jpeg', upsert: true));
+    // The ?v= part makes phones load the new picture instead of an old saved copy.
+    final url = '${bucket.getPublicUrl(path)}?v=${DateTime.now().millisecondsSinceEpoch}';
+    await client!.from('profiles').update({'avatar_url': url}).eq('id', id);
+    _photoUrl = url;
+    notifyListeners();
+  }
+
+  /// Removes the profile photo.
+  Future<void> removePhoto() async {
+    final id = user!.id;
+    await client!.from('profiles').update({'avatar_url': null}).eq('id', id);
+    try {
+      await client!.storage.from('avatars').remove(['$id/photo.jpg']);
+    } catch (_) {
+      // The picture file is tidied up later if this fails.
+    }
+    _photoUrl = null;
     notifyListeners();
   }
 
