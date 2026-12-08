@@ -5,6 +5,7 @@ import '../../core/theme/section_theme.dart';
 import '../../core/app_scope.dart';
 import '../../core/i18n/app_lang.dart';
 import '../../core/widgets/line_art.dart';
+import '../../core/widgets/profile_photo.dart';
 import '../../data/jobs_models.dart';
 import '../dictionary/dictionary_screen.dart';
 import '../jobs/vacancy_detail_screen.dart';
@@ -156,12 +157,29 @@ class _HomeScreenState extends State<HomeScreen> {
                     ],
                   ),
                   const SizedBox(height: 18),
-                  Text(
-                    name.isEmpty ? s.helloNoName : s.hello(name),
-                    style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                          Text(
+                            name.isEmpty ? s.helloNoName : s.hello(name),
+                            style: theme.textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(s.helloSub, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+                          ],
+                        ),
+                      ),
+                      if (context.services.auth.isSignedIn)
+                        InkWell(
+                          customBorder: const CircleBorder(),
+                          onTap: () => widget.openTab(Tabs.me),
+                          child: const ProfilePhoto(radius: 24),
+                        ),
+                    ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(s.helloSub, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
                   const SizedBox(height: 16),
                   // One clear next step: carry on reading, or start.
                   _NextStepCard(

@@ -112,6 +112,17 @@ class S {
   String get followPhone => _t('ফোনৰ দৰে', 'Follow phone');
   String get light => _t('পোহৰ', 'Light');
   String get dark => _t('আন্ধাৰ', 'Dark');
+  String get themeColour => _t('ৰং', 'Colour');
+  String get theme => _t('থীম', 'Theme');
+  String get back => _t('পিছলৈ', 'Back');
+  String get forward => _t('আগলৈ', 'Forward');
+  String get changePhoto => _t('ফটো সলনি কৰক', 'Change photo');
+  String get addPhoto => _t('ফটো দিয়ক', 'Add photo');
+  String get takePhoto => _t('কেমেৰাৰে ফটো তোলক', 'Take a photo');
+  String get chooseFromGallery => _t('গেলেৰীৰ পৰা বাছক', 'Choose from gallery');
+  String get removePhoto => _t('ফটো আঁতৰাওক', 'Remove photo');
+  String get photoSaved => _t('ফটো ছেভ হ’ল।', 'Photo saved.');
+  String get photoFailed => _t('ফটো ছেভ কৰিব পৰা নগ’ল। ইণ্টাৰনেট চাওক আৰু আকৌ চেষ্টা কৰক।', 'Could not save the photo. Check your internet and try again.');
   String get account => _t('একাউণ্ট', 'Account');
   String get signIn => _t('ছাইন ইন কৰক', 'Sign in');
   String get signOut => _t('ছাইন আউট', 'Sign out');

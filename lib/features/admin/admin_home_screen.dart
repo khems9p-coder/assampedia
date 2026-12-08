@@ -42,6 +42,44 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
           return ListView(children: [
+            // The quickest way to add files: pick a folder, then upload.
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+              child: Material(
+                color: Theme.of(context).colorScheme.primary,
+                borderRadius: BorderRadius.circular(16),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: () => Navigator.of(context).push(SectionRoute(context, builder: (_) => const QuickUploadScreen())),
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Row(
+                      children: [
+                        Icon(Icons.cloud_upload_outlined, size: 36, color: Theme.of(context).colorScheme.onPrimary),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Quick upload',
+                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onPrimary),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                'PDFs, pictures or YouTube videos: pick a folder, then the files. Many at once.',
+                                style: TextStyle(color: Theme.of(context).colorScheme.onPrimary.withValues(alpha: 0.8)),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right, color: Theme.of(context).colorScheme.onPrimary),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
             Card(
               margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
               child: ListTile(

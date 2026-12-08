@@ -7,6 +7,8 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/app_scope.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/profile_photo.dart';
+import '../../core/widgets/theme_picker.dart';
 import '../account/profile_screen.dart';
 import '../dictionary/dictionary_screen.dart';
 import '../notifications/notifications_screen.dart';
@@ -70,7 +72,7 @@ class HomeDrawer extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Image.asset('assets/brand/logo.png', width: 56, height: 56),
+                  auth.isSignedIn ? const ProfilePhoto(radius: 28, editable: true) : Image.asset('assets/brand/logo.png', width: 56, height: 56),
                   const SizedBox(height: 12),
                   Text(s.welcome, style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
                   Text(
@@ -93,6 +95,10 @@ class HomeDrawer extends StatelessWidget {
             item(Icons.timer_outlined, s.mockTests, () => push(const MockTestsScreen())),
             item(Icons.translate, s.dictionary, () => push(const DictionaryScreen())),
             item(Icons.bookmarks_outlined, s.saved, () => push(const SavedScreen())),
+            item(Icons.palette_outlined, s.theme, () {
+              close();
+              ThemePicker.show(context);
+            }),
             item(Icons.settings_outlined, s.settings, () => tab(Tabs.me)),
             const Divider(indent: 24, endIndent: 24),
             item(Icons.share_outlined, s.shareApp, () {

@@ -107,7 +107,7 @@ class PaletteLegend extends StatelessWidget {
 
 /// Takes a mock test: timer, question palette, mark for review, and a
 /// confirmed submit. Opens the analysis afterwards.
-class MockTestScreen extends StatefulWidget {
+class MockTestScreen extends StatefulWidget implements NoNavBar {
   const MockTestScreen({super.key, required this.set, required this.questions, this.now = DateTime.now});
   final QuestionSet set;
   final List<Question> questions;

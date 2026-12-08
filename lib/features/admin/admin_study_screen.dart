@@ -120,8 +120,11 @@ class _AdminStudyScreenState extends State<AdminStudyScreen> {
 
 /// One section in Admin: its sub-sections and items.
 class AdminStudySectionScreen extends StatefulWidget {
-  const AdminStudySectionScreen({super.key, required this.section, this.course});
+  const AdminStudySectionScreen({super.key, required this.section, this.course, this.openAddMenu = false});
   final StudySection section;
+
+  /// Opens the "Add" menu straight away (from Admin > Quick upload).
+  final bool openAddMenu;
 
   /// Set when this is a course's own content (Admin > Courses).
   final Course? course;
@@ -151,18 +154,22 @@ class _AdminStudySectionScreenState extends State<AdminStudySectionScreen> {
       final all = await _admin.studySections();
       final items = await _admin.studyItems(_section.id!);
       if (mounted) {
+        final first = _items == null;
         setState(() {
           _all = all;
           _items = items;
           _error = null;
         });
+        if (first && widget.openAddMenu) _addMenu();
       }
     } catch (e) {
       if (mounted) setState(() => _error = e);
     }
   }
 
-  void _say(String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
+  void _say(String text) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(text)));
 
   Future<void> _run(Future<void> Function() job, {String? done}) async {
     setState(() => _busy = true);
@@ -228,33 +235,77 @@ class _AdminStudySectionScreenState extends State<AdminStudySectionScreen> {
     return result;
   }
 
+  /// Turns "apsc_history-notes.pdf" into "apsc history notes".
+  static String _niceName(String file) =>
+      file.replaceAll(RegExp(r'\.[a-zA-Z0-9]+$'), '').replaceAll(RegExp(r'[_\-]+'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+
+  /// Upload one or many PDFs at once. With several, each is named after its file
+  /// (rename any of them later from its ⋮ menu).
   Future<void> _addPdf() async {
-    final f = await FilePicker.pickFile(type: FileType.custom, allowedExtensions: const ['pdf']);
-    if (f == null || !mounted) return;
-    final size = await f.length() ?? 0;
-    if (size > _maxFileBytes) return _say('This PDF is over 50 MB. Please make it smaller first.');
-    final names = await _askNames(what: 'PDF', suggested: f.name.replaceAll(RegExp(r'\.pdf$', caseSensitive: false), ''));
-    if (names == null) return;
+    final files = await FilePicker.pickFiles(type: FileType.custom, allowedExtensions: const ['pdf']);
+    if (files.isEmpty || !mounted) return;
+    final ok = <(PlatformFile, int)>[];
+    final tooBig = <String>[];
+    for (final f in files) {
+      final size = await f.length() ?? 0;
+      size > _maxFileBytes ? tooBig.add(f.name) : ok.add((f, size));
+    }
+    if (tooBig.isNotEmpty) _say('Skipped (over 50 MB): ${tooBig.join(', ')}');
+    if (ok.isEmpty) return;
+    (String?, String?, String?)? names;
+    if (ok.length == 1) {
+      names = await _askNames(what: 'PDF', suggested: _niceName(ok.single.$1.name));
+      if (names == null) return;
+    }
     await _run(() async {
-      final path = await _admin.uploadStudyFile(await f.xFile.readAsBytes(), f.name);
-      await _admin.saveStudyItem(
-        StudyItem(sectionId: _section.id!, position: _nextPosition, type: StudyItemType.pdf, titleEn: names.$1, titleAs: names.$2, filePath: path, fileSize: size),
-      );
-    }, done: 'PDF added.');
+      var pos = _nextPosition;
+      for (var i = 0; i < ok.length; i++) {
+        final (f, size) = ok[i];
+        if (ok.length > 1) _say('Uploading ${i + 1} of ${ok.length}: ${f.name}');
+        final path = await _admin.uploadStudyFile(await f.xFile.readAsBytes(), f.name);
+        await _admin.saveStudyItem(
+          StudyItem(
+            sectionId: _section.id!,
+            position: pos,
+            type: StudyItemType.pdf,
+            titleEn: names?.$1 ?? _niceName(f.name),
+            titleAs: names?.$2,
+            filePath: path,
+            fileSize: size,
+          ),
+        );
+        pos += 10;
+      }
+    }, done: ok.length == 1 ? 'PDF added.' : '${ok.length} PDFs added. Tap ⋮ on any of them to rename.');
   }
 
+  /// Upload one or many pictures. With several, they share one name plus a number.
   Future<void> _addPicture() async {
-    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 2000, maxHeight: 2000, imageQuality: 85);
-    if (file == null || !mounted) return;
-    final names = await _askNames(what: 'picture');
+    final files = await ImagePicker().pickMultiImage(maxWidth: 2000, maxHeight: 2000, imageQuality: 85);
+    if (files.isEmpty || !mounted) return;
+    final names = await _askNames(what: files.length == 1 ? 'picture' : '${files.length} pictures (they get 1, 2, 3… after the name)');
     if (names == null) return;
+    String? numbered(String? base, int i) => base == null || files.length == 1 ? base : '$base ${i + 1}';
     await _run(() async {
-      final bytes = await file.readAsBytes();
-      final path = await _admin.uploadStudyFile(bytes, file.name);
-      await _admin.saveStudyItem(
-        StudyItem(sectionId: _section.id!, position: _nextPosition, type: StudyItemType.image, titleEn: names.$1, titleAs: names.$2, filePath: path, fileSize: bytes.length),
-      );
-    }, done: 'Picture added.');
+      var pos = _nextPosition;
+      for (var i = 0; i < files.length; i++) {
+        if (files.length > 1) _say('Uploading ${i + 1} of ${files.length}');
+        final bytes = await files[i].readAsBytes();
+        final path = await _admin.uploadStudyFile(bytes, files[i].name);
+        await _admin.saveStudyItem(
+          StudyItem(
+            sectionId: _section.id!,
+            position: pos,
+            type: StudyItemType.image,
+            titleEn: numbered(names.$1, i),
+            titleAs: numbered(names.$2, i),
+            filePath: path,
+            fileSize: bytes.length,
+          ),
+        );
+        pos += 10;
+      }
+    }, done: files.length == 1 ? 'Picture added.' : '${files.length} pictures added.');
   }
 
   Future<void> _addVideo() async {
@@ -407,8 +458,8 @@ class _AdminStudySectionScreenState extends State<AdminStudySectionScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               opt(Icons.create_new_folder_outlined, 'Add section / subject / topic', 'A folder inside this one; open it to add more inside', _addSubSection),
-              opt(Icons.picture_as_pdf_outlined, 'Upload PDF', 'From this tablet, up to 50 MB', _addPdf),
-              opt(Icons.image_outlined, 'Upload picture', 'From the gallery', _addPicture),
+              opt(Icons.picture_as_pdf_outlined, 'Upload PDFs', 'Pick one or many from this tablet, up to 50 MB each', _addPdf),
+              opt(Icons.image_outlined, 'Upload pictures', 'Pick one or many from the gallery', _addPicture),
               opt(Icons.ondemand_video_outlined, 'Add video', 'Paste a YouTube link', _addVideo),
               opt(Icons.article_outlined, 'Add note page', 'A chapter or exam page already in the app', _addPage),
               opt(Icons.quiz_outlined, 'Add quiz', 'From the Practice Zone', _addQuiz),
@@ -668,6 +719,149 @@ class _StudySectionEditorState extends State<StudySectionEditor> {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// Admin > Quick upload: every folder in one list. Tap one to add files to it.
+class QuickUploadScreen extends StatefulWidget {
+  const QuickUploadScreen({super.key});
+
+  @override
+  State<QuickUploadScreen> createState() => _QuickUploadScreenState();
+}
+
+class _QuickUploadScreenState extends State<QuickUploadScreen> {
+  List<StudySection>? _all;
+  Object? _error;
+  String _query = '';
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_all == null && _error == null) _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final all = await context.services.admin!.studySections();
+      if (mounted) setState(() => _all = all);
+    } catch (e) {
+      if (mounted) setState(() => _error = e);
+    }
+  }
+
+  /// "Free › APSC › History" for a folder.
+  String _path(StudySection s, Map<String, StudySection> byId) {
+    final parts = <String>[_name(s)];
+    var p = s.parentId == null ? null : byId[s.parentId];
+    while (p != null) {
+      parts.insert(0, _name(p));
+      p = p.parentId == null ? null : byId[p.parentId];
+    }
+    return parts.join(' › ');
+  }
+
+  /// True for a course's own folders (those are edited from Admin > Courses).
+  bool _inCourse(StudySection s, Map<String, StudySection> byId) {
+    StudySection? p = s;
+    while (p != null) {
+      if (p.courseId != null) return true;
+      p = p.parentId == null ? null : byId[p.parentId];
+    }
+    return false;
+  }
+
+  Future<void> _newTopSection(StudyTier tier) async {
+    final top = childSections(_all!, null);
+    final saved = await Navigator.of(context).push<StudySection>(
+      SectionRoute(context, builder: (_) => StudySectionEditor(section: StudySection(tier: tier, position: top.length + 1, isPublished: true))),
+    );
+    if (saved != null && mounted) {
+      await _load();
+      if (mounted) _open(saved);
+    }
+  }
+
+  Future<void> _open(StudySection s) async {
+    await Navigator.of(context).push(SectionRoute(context, builder: (_) => AdminStudySectionScreen(section: s, openAddMenu: true)));
+    if (mounted) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final all = _all;
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Quick upload')),
+      body: _error != null
+          ? LoadError(
+              message: '$_error\n\nIf this says the table is missing, run supabase/migrations/0012_study_material.sql first.',
+              onRetry: () => setState(() {
+                _error = null;
+                _load();
+              }),
+            )
+          : all == null
+          ? const Center(child: CircularProgressIndicator())
+          : Builder(
+              builder: (context) {
+                final byId = {for (final s in all) s.id!: s};
+                final q = _query.trim().toLowerCase();
+                final rows = [
+                  for (final s in all)
+                    if (!_inCourse(s, byId)) (s, _path(s, byId)),
+                ]..sort((a, b) => a.$2.toLowerCase().compareTo(b.$2.toLowerCase()));
+                final shown = [
+                  for (final r in rows)
+                    if (q.isEmpty || r.$2.toLowerCase().contains(q) || (r.$1.titleAs ?? '').contains(q)) r,
+                ];
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+                  children: [
+                    const Text('1. Tap the folder the files belong in.\n2. Choose PDFs, pictures or a YouTube video.\nThat\'s it: they appear in the app straight away.'),
+                    const SizedBox(height: 12),
+                    TextField(
+                      decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'Find a folder', border: _border, isDense: true),
+                      onChanged: (v) => setState(() => _query = v),
+                    ),
+                    const SizedBox(height: 8),
+                    if (shown.isEmpty) const Padding(padding: EdgeInsets.all(16), child: Text('No folders yet. Make one below.')),
+                    for (final (s, path) in shown)
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 8),
+                        child: ListTile(
+                          leading: Icon(s.parentId == null ? Icons.folder : Icons.folder_open_outlined),
+                          title: Text(path),
+                          subtitle: Text([s.isPremium ? 'Premium' : 'Free', if (!s.isPublished) 'Hidden (draft)'].join(' · ')),
+                          trailing: Icon(Icons.upload_file, color: theme.colorScheme.primary),
+                          onTap: () => _open(s),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _newTopSection(StudyTier.free),
+                            icon: const Icon(Icons.create_new_folder_outlined),
+                            label: const Text('New Free folder'),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () => _newTopSection(StudyTier.premium),
+                            icon: const Icon(Icons.create_new_folder_outlined),
+                            label: const Text('New Premium folder'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                );
+              },
+            ),
     );
   }
 }

@@ -13,7 +13,7 @@ import '../../data/practice_models.dart';
 ///
 /// Practice quizzes show the answer and explanation after each question.
 /// Timed mock tests let you move freely and show everything at the end.
-class QuizScreen extends StatefulWidget {
+class QuizScreen extends StatefulWidget implements NoNavBar {
   const QuizScreen({super.key, required this.set, this.only});
   final QuestionSet set;
 

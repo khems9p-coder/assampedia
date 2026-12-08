@@ -6,6 +6,7 @@ import 'package:assampedia/data/course_models.dart';
 import 'package:assampedia/data/study_models.dart';
 import 'package:assampedia/core/app_scope.dart';
 import 'package:assampedia/core/i18n/app_lang.dart';
+import 'package:assampedia/core/theme/section_theme.dart';
 import 'package:assampedia/core/theme/theme_controller.dart';
 import 'package:assampedia/data/auth_service.dart';
 import 'package:assampedia/data/bookmark_store.dart';
@@ -293,6 +294,45 @@ void main() {
     await tester.tap(find.text('শিকক').last);
     await tester.pumpAndSettle();
     expect(find.text('অসমৰ ইতিহাস'), findsOneWidget);
+  });
+
+  testWidgets('Opened screens have Back and Forward buttons at the bottom', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.reset);
+    NavHistory.instance.reset();
+    final services = await _services(lang: 'en');
+    await tester.pumpWidget(AssampediaApp(services: services));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Learn').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('History of Assam'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Sample chapter (layout test)'));
+    await tester.pumpAndSettle();
+    expect(find.text('Applies to: Sample version (layout test)'), findsOneWidget);
+    expect(find.text('Forward'), findsOneWidget);
+
+    // Back returns to the chapter list; Forward opens the chapter again, like a web browser.
+    await tester.tap(find.text('Back'));
+    await tester.pumpAndSettle();
+    expect(NavHistory.instance.canGoForward, isTrue);
+    expect(find.text('Applies to: Sample version (layout test)'), findsNothing);
+    await tester.tap(find.text('Forward'));
+    await tester.pumpAndSettle();
+    expect(NavHistory.instance.canGoForward, isFalse);
+    expect(find.text('Applies to: Sample version (layout test)'), findsOneWidget);
+  });
+
+  test('The chosen colour is remembered', () async {
+    SharedPreferences.setMockInitialValues({});
+    final t = ThemeController();
+    await t.load();
+    expect(t.accent, AppAccent.classic);
+    await t.setAccent(AppAccent.river);
+    final again = ThemeController();
+    await again.load();
+    expect(again.accent, AppAccent.river);
   });
 
   testWidgets('Reader switches language instantly', (tester) async {

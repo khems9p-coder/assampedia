@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'app_colors.dart';
+import 'theme_controller.dart';
 
 /// Light and dark themes. English text uses Noto Sans; Assamese letters
 /// automatically fall back to Noto Sans Bengali, which includes ৰ and ৱ.
@@ -13,8 +14,8 @@ class AppTheme {
   static const _fontFamily = 'NotoSans';
   static const _fallback = ['NotoSansBengali'];
 
-  static ThemeData light() => _build(
-    ColorScheme.fromSeed(seedColor: AppColors.teaGreen).copyWith(
+  static ThemeData light([AppAccent accent = AppAccent.classic]) => _build(
+    _tinted(accent, Brightness.light, ColorScheme.fromSeed(seedColor: AppColors.teaGreen).copyWith(
       primary: AppColors.ink,
       onPrimary: Colors.white,
       primaryContainer: AppColors.tint,
@@ -40,11 +41,11 @@ class AppTheme {
       inverseSurface: AppColors.ink,
       onInverseSurface: Colors.white,
       surfaceTint: Colors.transparent,
-    ),
+    )),
   );
 
-  static ThemeData dark() => _build(
-    ColorScheme.fromSeed(seedColor: AppColors.teaGreen, brightness: Brightness.dark).copyWith(
+  static ThemeData dark([AppAccent accent = AppAccent.classic]) => _build(
+    _tinted(accent, Brightness.dark, ColorScheme.fromSeed(seedColor: AppColors.teaGreen, brightness: Brightness.dark).copyWith(
       primary: AppColors.snow,
       onPrimary: AppColors.ink,
       primaryContainer: AppColors.nightTint,
@@ -69,8 +70,22 @@ class AppTheme {
       inverseSurface: AppColors.snow,
       onInverseSurface: AppColors.ink,
       surfaceTint: Colors.transparent,
-    ),
+    )),
   );
+
+  /// Swaps the black (or white, at night) buttons for the chosen colour.
+  static ColorScheme _tinted(AppAccent accent, Brightness b, ColorScheme scheme) {
+    if (accent == AppAccent.classic) return scheme;
+    final dark = b == Brightness.dark;
+    final main = dark ? accent.night : accent.day;
+    final soft = Color.alphaBlend(main.withValues(alpha: dark ? 0.20 : 0.12), dark ? AppColors.night : AppColors.paper);
+    return scheme.copyWith(
+      primary: main,
+      onPrimary: dark ? AppColors.ink : Colors.white,
+      primaryContainer: soft,
+      onPrimaryContainer: dark ? AppColors.snow : main,
+    );
+  }
 
   /// Every section now shares the same simple look. Kept so older code that
   /// asks for a section theme still works.
